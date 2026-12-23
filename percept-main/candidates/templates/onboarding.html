@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}Update Profile & CV | Percept Placements{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+
+<style>
+    body { background-color: #f8fafc; font-family: 'Inter', sans-serif; }
+    .form-section { background: #ffffff; padding: 2.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); margin-bottom: 2rem; border: 1px solid #f1f5f9; }
+    .section-header { display: flex; align-items: center; border-bottom: 2px solid #f8fafc; padding-bottom: 15px; margin-bottom: 25px; }
+    .section-icon-wrapper { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-right: 15px; }
+
+    .form-label { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+    .form-control, .form-select { border-radius: 10px; border: 1px solid #cbd5e1; padding: 0.7rem 1rem; font-size: 0.95rem; background-color: #f8fafc; transition: all 0.2s; }
+    .form-control:focus, .form-select:focus { background-color: #fff; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+
+    /* ✅ NEW: LinkedIn-Style Choices.js Overrides */
+    .choices__inner {
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        background-color: #f8fafc;
+        padding: 5px 10px;
+        min-height: 48px;
+    }
+    .is-focused .choices__inner, .is-open .choices__inner {
+        background-color: #fff;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .choices__list--multiple .choices__item {
+        background-color: #2563eb;
+        border: 1px solid #1d4ed8;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    .choices__list--multiple .choices__item.is-highlighted { background-color: #1d4ed8; }
+
+    /* Dynamic Formset Rows */
+    .dynamic-form-row { background: #ffffff; border: 1px solid #e2e8f0; padding: 2rem; margin-bottom: 1.5rem; border-radius: 16px; position: relative; transition: all 0.2s; }
+    .dynamic-form-row:hover { border-color: #cbd5e1; box-shadow: 0 6px 15px rgba(0,0,0,0.04); }
+    .border-edu { border-left: 5px solid #3b82f6; }
+    .border-exp { border-left: 5px solid #f59e0b; }
+    .border-ach { border-left: 5px solid #10b981; }
+
+    .delete-row-btn { position: absolute; top: 15px; right: 15px; background: #fee2e2; padding: 6px 12px; border-radius: 8px; color: #ef4444; border: 1px solid #fca5a5; transition: 0.2s; }
+    .delete-row-btn:hover { background: #fca5a5; color: #b91c1c; }
+    .delete-row-btn label { cursor: pointer; margin-bottom: 0; font-size: 0.85rem; font-weight: 700; }
+
+    .add-btn { border-style: dashed; border-width: 2px; font-weight: 700; border-radius: 12px; padding: 12px; transition: 0.2s; }
+    .add-btn:hover { background-color: #f8fafc; }
+</style>
+
+<div class="container mt-4 mb-5">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10 text-center mb-5">
+            <h2 class="fw-bold text-dark">Build Your Professional CV</h2>
+            <p class="text-muted mb-4 fs-5">
+                Current Career Stage: <span class="badge bg-primary px-3 py-2 ms-2 rounded-pill shadow-sm">{{ current_step }}</span>
+            </p>
+            <div class="progress mx-auto shadow-sm" style="height: 12px; border-radius: 10px; max-width: 500px; background-color: #e2e8f0;">
+                <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: {{ completion_percent }}%;"></div>
+            </div>
+            <p class="text-muted small mt-2 fw-bold text-uppercase letter-spacing-1">{{ completion_percent }}% Profile Completed</p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <form method="post" enctype="multipart/form-data" id="profileForm">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger shadow-sm rounded-3"><i class="fas fa-exclamation-triangle me-2"></i> {{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-primary bg-opacity-10 text-primary"><i class="fas fa-id-badge"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">Personal Profile</h4>
+                            <p class="text-muted small mb-0">Your core identity and professional summary.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'bio,cv_template_preference,icai_reg_num' %}
+                                <div class="col-md-{% if field.name == 'bio' %}12{% else %}6{% endif %}">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text small mt-1 text-muted">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small mt-1 fw-bold">{{ field.errors.0 }}</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-info bg-opacity-10 text-info"><i class="fas fa-book-open"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">CA Examinations</h4>
+                            <p class="text-muted small mb-0">Log your CA Foundation, Inter, or Final attempts.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'foundation_year,foundation_attempts,inter_attempts_g1,inter_attempts_g2,final_group_appeared,final_attempts,study_status' %}
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text small mt-1 text-muted">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small mt-1 fw-bold">{{ field.errors.0 }}</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if 'articleship_start_date' in form.fields or 'preferred_articleship_city' in form.fields %}
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-warning bg-opacity-10 text-warning"><i class="fas fa-briefcase"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">Articleship & Training</h4>
+                            <p class="text-muted small mb-0">Details regarding your practical training.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'current_firm_city,preferred_articleship_city,articleship_start_date,articleship_end_date,seeking_type' %}
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                    {% if field.errors %}<div class="text-danger small mt-1 fw-bold">{{ field.errors.0 }}</div>{% endif %}
+                                </div>
+                            {% elif field.name == 'is_confidential_mode' %}
+                                <div class="col-md-12 mt-4">
+                                    <div class="form-check form-switch bg-light p-3 rounded-3 border">
+                                        {{ field }}
+                                        <label class="form-check-label fw-bold text-dark ms-2" for="{{ field.id_for_label }}">
+                                            {{ field.label }}
+                                            <small class="d-block text-muted fw-normal mt-1">Keep your current firm hidden from prospective employers.</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if 'availability' in form.fields or 'career_preference' in form.fields %}
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-success bg-opacity-10 text-success"><i class="fas fa-bullseye"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">Career Preferences</h4>
+                            <p class="text-muted small mb-0">What are you looking for in your next role?</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'availability,employment_type,preferred_job_roles,career_preference' %}
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                </div>
+                            {% elif field.name in 'preferred_industries' %}
+                                <div class="col-md-12">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-danger bg-opacity-10 text-danger"><i class="fas fa-layer-group"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">Skills & Expertise</h4>
+                            <p class="text-muted small mb-0">Select the domains and software you have experience in.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'domain_exposure,preferred_domains,software_skills,languages' %}
+                                <div class="col-md-12">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<div class="form-text small mt-1 text-muted">{{ field.help_text }}</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if 'articleship_completion_cert' in form.fields %}
+                <div class="form-section">
+                    <div class="section-header">
+                        <div class="section-icon-wrapper bg-secondary bg-opacity-10 text-secondary"><i class="fas fa-file-upload"></i></div>
+                        <div>
+                            <h4 class="fw-bold text-dark mb-0">Documents & Proofs</h4>
+                            <p class="text-muted small mb-0">Upload necessary certificates for employer verification.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for field in form %}
+                            {% if field.name in 'articleship_completion_cert,experience_proof' %}
+                                <div class="col-md-6">
+                                    <label class="form-label">{{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                                    {{ field }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="form-section bg-light border-0">
+                    <div class="section-header mb-4">
+                        <h4 class="fw-bold text-primary mb-0"><i class="fas fa-graduation-cap me-2"></i> Academic Records</h4>
+                    </div>
+                    {{ edu_formset.management_form }}
+                    <div id="education-formset-container">
+                        {% for form in edu_formset %}
+                            <div class="dynamic-form-row education-row border-edu">
+                                {% if form.instance.pk %}{{ form.id }}{% endif %}
+                                {% if edu_formset.can_delete and form.instance.pk %}
+                                    <div class="form-check delete-row-btn">
+                                        {{ form.DELETE }} <label class="form-check-label" for="{{ form.DELETE.id_for_label }}">Remove</label>
+                                    </div>
+                                {% endif %}
+                                <div class="row g-3">
+                                    {% for field in form.visible_fields %}
+                                        {% if field.name != 'DELETE' %}
+                                            <div class="col-md-6"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline-primary w-100 add-btn mt-3" onclick="addForm('education', 'educations')"><i class="fas fa-plus me-2"></i> Add Another Academic Record</button>
+                </div>
+
+                <div class="form-section bg-light border-0">
+                    <div class="section-header mb-4">
+                        <h4 class="fw-bold text-warning mb-0"><i class="fas fa-building me-2"></i> Work Experience</h4>
+                    </div>
+                    {{ exp_formset.management_form }}
+                    <div id="experience-formset-container">
+                        {% for form in exp_formset %}
+                            <div class="dynamic-form-row experience-row border-exp">
+                                {% if form.instance.pk %}{{ form.id }}{% endif %}
+                                {% if exp_formset.can_delete and form.instance.pk %}
+                                    <div class="form-check delete-row-btn">
+                                        {{ form.DELETE }} <label class="form-check-label" for="{{ form.DELETE.id_for_label }}">Remove</label>
+                                    </div>
+                                {% endif %}
+                                <div class="row g-3">
+                                    {% for field in form.visible_fields %}
+                                        {% if field.name != 'DELETE' %}
+                                            <div class="col-md-{% if field.name == 'description' or field.name == 'is_currently_working' %}12{% else %}6{% endif %}">
+                                                {% if field.name == 'is_currently_working' %}
+                                                    <div class="form-check form-switch bg-white p-3 rounded border mt-2">
+                                                        {{ field }}<label class="form-check-label fw-bold ms-2" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                                    </div>
+                                                {% else %}
+                                                    <label class="form-label">{{ field.label }}</label>{{ field }}
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline-warning text-dark w-100 add-btn mt-3" onclick="addForm('experience', 'experiences')"><i class="fas fa-plus me-2"></i> Add Work Experience</button>
+                </div>
+
+                <div class="form-section bg-light border-0">
+                    <div class="section-header mb-4">
+                        <h4 class="fw-bold text-success mb-0"><i class="fas fa-award me-2"></i> Certifications & Achievements</h4>
+                    </div>
+                    {{ ach_formset.management_form }}
+                    <div id="achievement-formset-container">
+                        {% for form in ach_formset %}
+                            <div class="dynamic-form-row achievement-row border-ach">
+                                {% if form.instance.pk %}{{ form.id }}{% endif %}
+                                {% if ach_formset.can_delete and form.instance.pk %}
+                                    <div class="form-check delete-row-btn">
+                                        {{ form.DELETE }} <label class="form-check-label" for="{{ form.DELETE.id_for_label }}">Remove</label>
+                                    </div>
+                                {% endif %}
+                                <div class="row g-3">
+                                    {% for field in form.visible_fields %}
+                                        {% if field.name != 'DELETE' %}
+                                            <div class="col-md-{% if field.name == 'description' %}12{% else %}6{% endif %}"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline-success w-100 add-btn mt-3" onclick="addForm('achievement', 'achievements')"><i class="fas fa-plus me-2"></i> Add Achievement</button>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-5 bg-white p-4 rounded-3 shadow-sm border">
+                    <a href="{% url 'candidate:dashboard' %}" class="btn btn-light text-secondary fw-bold px-4 py-2"><i class="fas fa-arrow-left me-2"></i> Back</a>
+                    <button type="submit" class="btn btn-primary px-5 py-3 fw-bold shadow" style="font-size: 1.1rem; border-radius: 12px;"><i class="fas fa-save me-2"></i> Save & Generate CV</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize LinkedIn-style Multi-Selects
+        const multiSelects = document.querySelectorAll('.choices-multiple');
+        multiSelects.forEach(select => {
+            new Choices(select, {
+                removeItemButton: true,
+                searchPlaceholderValue: 'Type to search...',
+                placeholderValue: 'Click to select options...',
+                itemSelectText: '',
+                shouldSort: false
+            });
+        });
+    });
+
+    // Dynamic Formset Logic
+    function addForm(sectionType, prefix) {
+        const container = document.getElementById(`${sectionType}-formset-container`);
+        const totalFormsInput = document.getElementById(`id_${prefix}-TOTAL_FORMS`);
+        let formCount = parseInt(totalFormsInput.value);
+
+        const rows = container.getElementsByClassName(`${sectionType}-row`);
+        if (rows.length === 0) return;
+
+        const emptyForm = rows[0].cloneNode(true);
+        emptyForm.querySelectorAll('input, select, textarea').forEach(input => {
+            if (input.name) {
+                input.name = input.name.replace(`-${0}-`, `-${formCount}-`);
+                input.id = input.id.replace(`-${0}-`, `-${formCount}-`);
+            }
+            if (input.type !== 'hidden' && input.type !== 'checkbox') input.value = '';
+            if (input.type === 'checkbox') input.checked = false;
+        });
+
+        const deleteBtn = emptyForm.querySelector('.delete-row-btn');
+        if (deleteBtn) deleteBtn.style.display = 'none';
+
+        emptyForm.style.opacity = '0';
+        emptyForm.style.transform = 'translateY(15px)';
+        container.appendChild(emptyForm);
+
+        setTimeout(() => {
+            emptyForm.style.transition = 'all 0.4s ease';
+            emptyForm.style.opacity = '1';
+            emptyForm.style.transform = 'translateY(0)';
+        }, 10);
+
+        totalFormsInput.value = formCount + 1;
+    }
+</script>
+{% endblock %}

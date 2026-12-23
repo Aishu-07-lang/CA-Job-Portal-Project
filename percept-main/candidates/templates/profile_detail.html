@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} | Percept Placements{% endblock %}{% block content %}
+<div class="container py-5">
+
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h2 class="fw-bold mb-1">{{ user.full_name }}</h2>
+            <p class="text-muted mb-0">
+                <i class="fas fa-map-marker-alt me-1"></i> {{ user.city }} &bull;
+                <span class="badge bg-primary ms-2">{{ user.get_ca_status_display }}</span>
+                {% if profile.is_confidential_mode %}
+                    <span class="badge bg-warning text-dark ms-1"><i class="fas fa-user-secret"></i> Confidential</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                {% if not is_public_view %}  <a href="{% url 'candidate:onboarding' %}" class="btn btn-outline-secondary me-2 shadow-sm">
+                        <i class="fas fa-pencil-alt"></i> Edit Info
+                    </a>
+                    <button class="btn btn-success shadow-sm" data-bs-toggle="modal" data-bs-target="#upgradeModal">
+                        <i class="fas fa-level-up-alt"></i> Level Up Career
+                    </button>
+                {% endif %}
+            </div>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3 text-secondary text-uppercase small">Contact Details</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center">
+                            <div class="bg-light p-2 rounded-circle me-3"><i class="fas fa-envelope text-primary"></i></div>
+                            <div>
+                                <small class="text-muted d-block">Email</small>
+                                <span class="fw-bold text-break">{{ user.email }}</span>
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <div class="bg-light p-2 rounded-circle me-3"><i class="fas fa-phone text-primary"></i></div>
+                            <div>
+                                <small class="text-muted d-block">Mobile</small>
+                                <span class="fw-bold">{{ user.mobile_number }}</span>
+                                {% if user.is_mobile_verified %} <i class="fas fa-check-circle text-success small ms-1" title="Verified"></i>{% endif %}
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-center">
+                            <div class="bg-light p-2 rounded-circle me-3"><i class="fas fa-id-card text-primary"></i></div>
+                            <div>
+                                <small class="text-muted d-block">ICAI Reg. No.</small>
+                                <span class="fw-bold">{{ profile.icai_reg_num|default:"--" }}</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3 text-secondary text-uppercase small">Competencies</h5>
+
+                    <p class="mb-1 small fw-bold text-muted">Software Skills</p>
+                    <div class="mb-3">
+                        {% for skill in profile.software_skills.all %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary mb-1">{{ skill.skill_name }}</span>
+                        {% empty %}
+                            <span class="text-muted small">No skills added.</span>
+                        {% endfor %}
+                    </div>
+
+                    <p class="mb-1 small fw-bold text-muted">Languages</p>
+                    <div>
+                        {% for lang in profile.languages %}
+                            <span class="badge bg-secondary bg-opacity-10 text-dark border mb-1">{{ lang }}</span>
+                        {% empty %}
+                            <span class="text-muted small">--</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            {% if user.ca_status == 'ARTICLE_COMPLETED' or user.ca_status == 'FINAL_APPEARED' or user.ca_status == 'INTERMEDIATE' %}
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3 text-secondary text-uppercase small">Availability</h5>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Status</span>
+                        <span class="fw-bold text-success">{{ profile.get_availability_display|default:"Not specified" }}</span>
+                    </div>
+                    {% if profile.employment_type %}
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Looking For</span>
+                        <span class="fw-bold">{{ profile.get_employment_type_display }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-history me-2 text-primary"></i>Career Timeline</h5>
+                </div>
+                <div class="card-body p-4">
+
+                    {% if profile.foundation_year %}
+                    <div class="mb-4 position-relative">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-success me-2">Completed</span>
+                            <h6 class="fw-bold mb-0">CA Foundation</h6>
+                        </div>
+                        <div class="row bg-light rounded p-3 mx-0">
+                            <div class="col-6"><small class="text-muted">Passing Year</small><p class="fw-bold mb-0">{{ profile.foundation_year }}</p></div>
+                            <div class="col-6"><small class="text-muted">Attempts</small><p class="fw-bold mb-0">{{ profile.foundation_attempts }}</p></div>
+                        </div>
+                    </div>
+                    <hr class="text-muted opacity-25">
+                    {% endif %}
+
+                    {% if user.ca_status != 'FOUNDATION' %}
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            {% if user.ca_status == 'INTERMEDIATE' %}
+                                <span class="badge bg-primary me-2">Current</span>
+                            {% else %}
+                                <span class="badge bg-success me-2">Completed</span>
+                            {% endif %}
+                            <h6 class="fw-bold mb-0">CA Intermediate</h6>
+                        </div>
+
+                        <div class="row bg-light rounded p-3 mx-0 mb-3">
+                            <div class="col-md-4 mb-2 mb-md-0"><small class="text-muted">Group Status</small><p class="fw-bold mb-0">{{ user.get_inter_group_status_display|default:"--" }}</p></div>
+                            <div class="col-md-4 mb-2 mb-md-0"><small class="text-muted">Group 1 Attempts</small><p class="fw-bold mb-0">{{ profile.inter_attempts_g1|default:"--" }}</p></div>
+                            <div class="col-md-4"><small class="text-muted">Group 2 Attempts</small><p class="fw-bold mb-0">{{ profile.inter_attempts_g2|default:"--" }}</p></div>
+                        </div>
+
+                        {% if profile.preferred_domains.all or profile.preferred_industries %}
+                        <div class="ps-2 border-start border-3 border-primary">
+                            {% if profile.preferred_domains.all %}
+                                <small class="text-muted d-block">Preferred Domains</small>
+                                <div class="mb-2">
+                                    {% for domain in profile.preferred_domains.all %}
+                                        <span class="badge bg-info bg-opacity-10 text-dark border border-info me-1">{{ domain.domain_name }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% if profile.preferred_industries %}
+                                <small class="text-muted d-block">Preferred Industries</small>
+                                <div>
+                                    {% for ind in profile.preferred_industries %}
+                                        <span class="text-muted small me-2"><i class="fas fa-industry me-1"></i> {{ ind }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <hr class="text-muted opacity-25">
+                    {% endif %}
+
+                    {% if user.ca_status == 'ARTICLE_ONGOING' or user.ca_status == 'ARTICLE_COMPLETED' or user.ca_status == 'FINAL_APPEARED' %}
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                             {% if user.ca_status == 'ARTICLE_ONGOING' %}
+                                <span class="badge bg-primary me-2">Ongoing</span>
+                            {% else %}
+                                <span class="badge bg-success me-2">Completed</span>
+                            {% endif %}
+                            <h6 class="fw-bold mb-0">Articleship Training</h6>
+                        </div>
+
+                        <div class="row bg-light rounded p-3 mx-0 mb-3">
+                            <div class="col-6 mb-2">
+                                <small class="text-muted">Start Date</small>
+                                <p class="fw-bold mb-0">{{ profile.articleship_start_date|date:"d M Y"|default:"--" }}</p>
+                            </div>
+                            <div class="col-6 mb-2">
+                                <small class="text-muted">City</small>
+                                <p class="fw-bold mb-0">{{ profile.current_firm_city|default:"--" }}</p>
+                            </div>
+                            {% if user.ca_status == 'ARTICLE_COMPLETED' %}
+                                <div class="col-6">
+                                    <small class="text-muted">Completion Date</small>
+                                    <p class="fw-bold mb-0">{{ profile.articleship_end_date|date:"d M Y" }}</p>
+                                </div>
+                            {% endif %}
+                            <div class="col-6">
+                                <small class="text-muted">Type</small>
+                                <p class="fw-bold mb-0">{{ profile.get_seeking_type_display|default:"Standard" }}</p>
+                            </div>
+                        </div>
+
+                        {% if profile.domain_exposure.all %}
+                        <div class="ps-2 border-start border-3 border-success">
+                            <small class="text-muted d-block mb-1">Exposure In</small>
+                            {% for domain in profile.domain_exposure.all %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success me-1">{{ domain.domain_name }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <hr class="text-muted opacity-25">
+                    {% endif %}
+
+                    {% if user.ca_status == 'FINAL_APPEARED' %}
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-warning text-dark me-2">Current Stage</span>
+                            <h6 class="fw-bold mb-0">CA Final Status</h6>
+                        </div>
+                        <div class="row bg-light rounded p-3 mx-0 mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Group Appeared</small>
+                                <p class="fw-bold mb-0">{{ profile.get_final_group_appeared_display|default:"--" }}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Attempts</small>
+                                <p class="fw-bold mb-0">{{ profile.final_attempts|default:"--" }}</p>
+                            </div>
+                        </div>
+                        <div class="ps-2 border-start border-3 border-warning">
+                             <small class="text-muted d-block">Career Preference</small>
+                             <span class="fw-bold text-dark">{{ profile.get_career_preference_display|default:"Not specified" }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
